@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>版本说明 &mdash; CherryUSB 1.6.1 documentation</title>
+  <title>版本说明 &mdash; CherryUSB 1.7.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=80d5e7a1" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=d6a008b6"></script>
+      <script src="_static/documentation_options.js?v=030dc6f6"></script>
       <script src="_static/doctools.js?v=9a2dae69"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -67,6 +67,7 @@
 <li class="toctree-l1"><a class="reference internal" href="api/api_host.html">主机协议栈</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/api_port.html">主从驱动</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/api_config.html">USB CONFIG 说明</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/api_libusb.html">libusb 适配层</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Class 指南</span></p>
 <ul>
@@ -102,6 +103,9 @@
 <li class="toctree-l1"><a class="reference internal" href="demo/usb_otg.html">USB OTG</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demo/usbd_vendor.html">Vendor Device 驱动编写</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demo/usbh_vendor.html">Vendor Host 驱动编写</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbh_libusb.html">libusb 主机例程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbip_client.html">USB/IP client</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbip_server.html">USB/IP server</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">USBIP 介绍</span></p>
 <ul>
@@ -421,9 +425,11 @@
 <h2>v1.7.0<a class="headerlink" href="#v1-7-0" title="Link to this heading"></a></h2>
 <ul class="simple">
 <li><p><strong>新增注册驱动 API，从这个版本开始可以同时使用多个不同的 USBIP</strong></p></li>
-<li><p><strong>设置枚举线程优先级默认为 29，修改所有 USB APP 优先级为 CONFIG_USBHOST_PSC_PRIO - 1，需要大于枚举线程优先级，解决 kill urb 和 submit urb 存在的互斥问题</strong></p></li>
-<li><p><strong>修复大量安全漏洞和临界问题</strong></p></li>
-<li><p><strong>修复主机驱动 usbh_submit_urb, usbh_kill_urb, isr，断连之间可能存在的资源竞争问题。统一 xxx_urb_waitup 处理（包含完成，超时，取消）</strong></p></li>
+<li><p><strong>设置枚举线程优先级默认为 29，修改所有 USB APP 优先级为 CONFIG_USBHOST_PSC_PRIO - 1，需要大于枚举线程优先级，解决 kill urb 和 submit urb 存在的互斥问题</strong>。细节说明参考 <a class="reference internal" href="quick_start/q%26a.html#host-competition"><span class="std std-ref">主机侧竞争问题归纳：v1.6.1 → v1.7.0</span></a> 章节</p></li>
+<li><p><strong>修复大量安全漏洞和临界问题</strong>。细节说明参考 <a class="reference internal" href="quick_start/q%26a.html#host-competition"><span class="std std-ref">主机侧竞争问题归纳：v1.6.1 → v1.7.0</span></a> 章节</p></li>
+<li><p><strong>修复主机驱动 usbh_submit_urb, usbh_kill_urb, isr，断连之间可能存在的资源竞争问题。统一 xxx_urb_waitup 处理（包含完成，超时，取消）</strong>。细节说明参考 <a class="reference internal" href="quick_start/q%26a.html#host-competition"><span class="std std-ref">主机侧竞争问题归纳：v1.6.1 → v1.7.0</span></a> 章节</p></li>
+<li><p><strong>修改主机驱动 urb ep 类型，从 struct usb_endpoint_descriptor 改为 struct usbh_endpoint，为后续适配 linux usb/libusb 使用</strong></p></li>
+<li><p><strong>删除 urb data_toggle，移动到 struct usbh_endpoint，urb 生命周期参考 Q&amp;A 章节，为后续适配 linux usb/libusb 使用</strong></p></li>
 <li><p>device: <strong>新增 cdc ncm class 驱动</strong></p></li>
 <li><p>device: <strong>新增 tmc class 驱动</strong></p></li>
 <li><p>device: <strong>新增 usb3.0 request 和配置</strong></p></li>
@@ -441,13 +447,16 @@
 <li><p>host: rndis 驱动增加 Android RNDIS class code (0xEF/0x04/0x01) 匹配规则</p></li>
 <li><p>host: 修复 hid API 漏掉的 <strong>hport-&gt;intf</strong></p></li>
 <li><p>host: only release hport in disconnect</p></li>
+<li><p>host: <strong>更新 hid 报告解析，增加 mouse，keyboard 解析</strong></p></li>
 <li><p>host: <strong>class xxx_connect 失败时直接释放资源，不等到断开处理</strong></p></li>
+<li><p>host: <strong>host uvc 支持多种 format</strong></p></li>
+<li><p>host: <strong>host uac 2.0 支持</strong></p></li>
 <li><p>port: <strong>renesas 从机支持</strong></p></li>
 <li><p>port: <strong>esp32s31，esp32h4 支持</strong></p></li>
 <li><p>port: <strong>N32H49X和N32H7XX USBHS 支持</strong></p></li>
 <li><p>port: <strong>N32H4x (N32H47x_48x / N32H49x) FSDEV 支持</strong></p></li>
 <li><p>port: <strong>删除旧版本 wch 驱动，重构 usbfs，usbhs 主从驱动支持</strong></p></li>
-<li><p>port: <strong>wch usb3.0 主从支持</strong></p></li>
+<li><p>port: <strong>wch usb3.0 从机支持</strong></p></li>
 <li><p>port: <strong>dwc2 device desc dma 模式支持</strong></p></li>
 <li><p>port: 统一 cache 处理到 usbh_submit_urb</p></li>
 <li><p>port: 将部分 glue 文件放到厂家文件夹中</p></li>
@@ -455,16 +464,23 @@
 <li><p>port: <strong>fix usbd_ep_close for out ep, set global nak first then can disable ep</strong></p></li>
 <li><p>port: <strong>musb 增加 sifli 自定义 pipe 申请规则，修复 usbh_kill_urb 时错误关闭 ep0 中断和 flush 错误问题</strong></p></li>
 <li><p>port: low level api from weak to extern, 防止用户没有实现而使用 weak api</p></li>
+<li><p>port: <strong>支持 dwc2/ehci 使用硬件定时器调度超过 1ms 以上的 binterval，之前只支持 1ms 以内，不再需要借助外部定时器</strong></p></li>
+<li><p>port: <strong>dwc2 split 传输需要跳过 Y6 微帧，否则无法通信，见 USB 2.0 section 11.18.4, item 1</strong></p></li>
+<li><p>port: <strong>dwc2 chan irq 处理统一一个函数，并修复多级 hub 时 split hubport 配置问题</strong></p></li>
+<li><p>port: <strong>支持 vhci</strong></p></li>
+<li><p>port: <strong>musb 主从 dma 模式支持，ep，ram信息改成从寄存器获取</strong></p></li>
 <li><p>platform: <strong>zmk 支持</strong></p></li>
 <li><p>platform: <strong>zephyr 主机多 msc 设备支持</strong></p></li>
 <li><p>platform: fix idf fatfs 旧版本兼容</p></li>
 <li><p>platform: 修复 rtthread 驱动旧版本支持</p></li>
 <li><p>platform: <strong>rtthread adb shell 和 sync 支持</strong></p></li>
+<li><p>platform: <strong>libusb 支持</strong></p></li>
+<li><p>platform: <strong>usbipd 支持</strong></p></li>
 <li><p><strong>demo 删除 CONFIG_USB_HS，新增 config fs，hs 和 other speed 支持</strong></p></li>
 <li><p><strong>video 宏中的 frame interval 改成只支持一个</strong></p></li>
 <li><p>新增 AUDIO_FEEDBACK_TO_BUF_HS_INTERVAL/AUDIO_FEEDBACK_TO_BUF_FS_INTERVAL 宏</p></li>
 <li><p>更新 usb 测速工具</p></li>
-<li><p>CI 功能新增 wch，sifli，phytium 支持</p></li>
+<li><p>CI 功能新增 wch，sifli，phytium 支持，cppcheck  新增 misra-2012 检查</p></li>
 <li><p>osal 的部分修复</p></li>
 </ul>
 </section>

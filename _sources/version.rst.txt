@@ -219,9 +219,11 @@ v1.7.0
 ----------------------
 
 - **新增注册驱动 API，从这个版本开始可以同时使用多个不同的 USBIP**
-- **设置枚举线程优先级默认为 29，修改所有 USB APP 优先级为 CONFIG_USBHOST_PSC_PRIO - 1，需要大于枚举线程优先级，解决 kill urb 和 submit urb 存在的互斥问题**
-- **修复大量安全漏洞和临界问题**
-- **修复主机驱动 usbh_submit_urb, usbh_kill_urb, isr，断连之间可能存在的资源竞争问题。统一 xxx_urb_waitup 处理（包含完成，超时，取消）**
+- **设置枚举线程优先级默认为 29，修改所有 USB APP 优先级为 CONFIG_USBHOST_PSC_PRIO - 1，需要大于枚举线程优先级，解决 kill urb 和 submit urb 存在的互斥问题**。细节说明参考 :ref:`host_competition` 章节
+- **修复大量安全漏洞和临界问题**。细节说明参考 :ref:`host_competition` 章节
+- **修复主机驱动 usbh_submit_urb, usbh_kill_urb, isr，断连之间可能存在的资源竞争问题。统一 xxx_urb_waitup 处理（包含完成，超时，取消）**。细节说明参考 :ref:`host_competition` 章节
+- **修改主机驱动 urb ep 类型，从 struct usb_endpoint_descriptor 改为 struct usbh_endpoint，为后续适配 linux usb/libusb 使用**
+- **删除 urb data_toggle，移动到 struct usbh_endpoint，urb 生命周期参考 Q&A 章节，为后续适配 linux usb/libusb 使用**
 - device: **新增 cdc ncm class 驱动**
 - device: **新增 tmc class 驱动**
 - device: **新增 usb3.0 request 和配置**
@@ -239,13 +241,16 @@ v1.7.0
 - host: rndis 驱动增加 Android RNDIS class code (0xEF/0x04/0x01) 匹配规则
 - host: 修复 hid API 漏掉的 **hport->intf**
 - host: only release hport in disconnect
+- host: **更新 hid 报告解析，增加 mouse，keyboard 解析**
 - host: **class xxx_connect 失败时直接释放资源，不等到断开处理**
+- host: **host uvc 支持多种 format**
+- host: **host uac 2.0 支持**
 - port: **renesas 从机支持**
 - port: **esp32s31，esp32h4 支持**
 - port: **N32H49X和N32H7XX USBHS 支持**
 - port: **N32H4x (N32H47x_48x / N32H49x) FSDEV 支持**
 - port: **删除旧版本 wch 驱动，重构 usbfs，usbhs 主从驱动支持**
-- port: **wch usb3.0 主从支持**
+- port: **wch usb3.0 从机支持**
 - port: **dwc2 device desc dma 模式支持**
 - port: 统一 cache 处理到 usbh_submit_urb
 - port: 将部分 glue 文件放到厂家文件夹中
@@ -253,14 +258,21 @@ v1.7.0
 - port: **fix usbd_ep_close for out ep, set global nak first then can disable ep**
 - port: **musb 增加 sifli 自定义 pipe 申请规则，修复 usbh_kill_urb 时错误关闭 ep0 中断和 flush 错误问题**
 - port: low level api from weak to extern, 防止用户没有实现而使用 weak api
+- port: **支持 dwc2/ehci 使用硬件定时器调度超过 1ms 以上的 binterval，之前只支持 1ms 以内，不再需要借助外部定时器**
+- port: **dwc2 split 传输需要跳过 Y6 微帧，否则无法通信，见 USB 2.0 section 11.18.4, item 1**
+- port: **dwc2 chan irq 处理统一一个函数，并修复多级 hub 时 split hubport 配置问题**
+- port: **支持 vhci**
+- port: **musb 主从 dma 模式支持，ep，ram信息改成从寄存器获取**
 - platform: **zmk 支持**
 - platform: **zephyr 主机多 msc 设备支持**
 - platform: fix idf fatfs 旧版本兼容
 - platform: 修复 rtthread 驱动旧版本支持
 - platform: **rtthread adb shell 和 sync 支持**
+- platform: **libusb 支持**
+- platform: **usbipd 支持**
 - **demo 删除 CONFIG_USB_HS，新增 config fs，hs 和 other speed 支持**
 - **video 宏中的 frame interval 改成只支持一个**
 - 新增 AUDIO_FEEDBACK_TO_BUF_HS_INTERVAL/AUDIO_FEEDBACK_TO_BUF_FS_INTERVAL 宏
 - 更新 usb 测速工具
-- CI 功能新增 wch，sifli，phytium 支持
+- CI 功能新增 wch，sifli，phytium 支持，cppcheck  新增 misra-2012 检查
 - osal 的部分修复

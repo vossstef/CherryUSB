@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Q &amp; A &mdash; CherryUSB 1.6.1 documentation</title>
+  <title>Q &amp; A &mdash; CherryUSB 1.7.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=80d5e7a1" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=d6a008b6"></script>
+      <script src="../_static/documentation_options.js?v=030dc6f6"></script>
       <script src="../_static/doctools.js?v=9a2dae69"></script>
       <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/js/theme.js"></script>
@@ -70,9 +70,12 @@
 <li class="toctree-l2"><a class="reference internal" href="#usb-host-usb">USB host 连接 USB 网卡无法联网问题</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#config-usb-dcache-enable">什么时候需要开启 CONFIG_USB_DCACHE_ENABLE</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#ip">哪些 IP 对数据有对齐要求</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#keil">keil 使用注意事项</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">主机优先级相关注意事项</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#urb">主机 urb 的生命周期</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#class">主机 class 变量生命周期的处理</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id4">主机 class 驱动编写注意事项</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#v1-6-1-v1-7-0">主机侧竞争问题归纳：v1.6.1 → v1.7.0</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="opensource.html">基于 CherryUSB 的开源项目</a></li>
@@ -93,6 +96,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../api/api_host.html">主机协议栈</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/api_port.html">主从驱动</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../api/api_config.html">USB CONFIG 说明</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/api_libusb.html">libusb 适配层</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Class 指南</span></p>
 <ul>
@@ -128,6 +132,9 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo/usb_otg.html">USB OTG</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../demo/usbd_vendor.html">Vendor Device 驱动编写</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../demo/usbh_vendor.html">Vendor Host 驱动编写</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../demo/usbh_libusb.html">libusb 主机例程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../demo/usbip_client.html">USB/IP client</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../demo/usbip_server.html">USB/IP server</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">USBIP 介绍</span></p>
 <ul>
@@ -233,7 +240,7 @@
 <p>除此之外可能存在其他未知 BUG，请自行测试。</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>从 1.7.0 开始，新增 dwc2_get_gd_reg，用于软件模拟 DWC2 参数寄存器信息，以替换硬件参数寄存器</p>
+<p>从 v1.7.0 开始，新增 dwc2_get_gd_reg，用于软件模拟 DWC2 参数寄存器信息，以替换硬件参数寄存器</p>
 </div>
 </section>
 <section id="usb-log-dbg">
@@ -294,8 +301,9 @@
 </section>
 <section id="usb-err-nak">
 <h2>USB_ERR_NAK 说明<a class="headerlink" href="#usb-err-nak" title="Link to this heading"></a></h2>
-<p>USB_ERR_NAK 只存在于 DWC2 buffer dma/slave 模式(我们不使用 slave 模式)，DWC2 在 buffer dma模式下对于中断传输不支持硬件处理 NAK 中断，因此需要软件处理，导致 NAK 中断非常多，建议搭配定时器使用。
-DWC2 scatter/gather dma 模式下全部由硬件处理，但是不支持 split 传输。总结， <strong>食之无味，弃之可惜</strong>。</p>
+<p>USB_ERR_NAK 只存在于 DWC2 buffer dma/slave 模式(我们不使用 slave 模式)，DWC2 在 buffer dma模式下对于中断传输不支持硬件处理 NAK 中断，因此需要软件处理，导致 NAK 中断非常多。
+<strong>从 v1.7.0 开始驱动内部会根据 SOF 中断 + 端点 binterval 间隔调度，不再需要用户使用软件定时器， 旧版本仅支持 1ms or  125us 的调度</strong>。
+DWC2 scatter/gather dma 模式下则全部由硬件处理，但是不支持 split 传输。总结， <strong>食之无味，弃之可惜</strong>。</p>
 </section>
 <section id="usb-host-usb">
 <h2>USB host 连接 USB 网卡无法联网问题<a class="headerlink" href="#usb-host-usb" title="Link to this heading"></a></h2>
@@ -313,9 +321,18 @@ DWC2 scatter/gather dma 模式下全部由硬件处理，但是不支持 split �
 <li><p>在开启 CONFIG_USB_DCACHE_ENABLE 时，所有 IP 都需要对齐到 CONFIG_USB_ALIGN_SIZE 字节</p></li>
 </ul>
 </section>
+<section id="keil">
+<h2>keil 使用注意事项<a class="headerlink" href="#keil" title="Link to this heading"></a></h2>
+<p>建议使用 AC6，并且 Language C 选择 GNU99，Language C++ 选择 C++11，否则部分 gcc 语法不支持导致编译失败。</p>
+</section>
 <section id="id3">
 <h2>主机优先级相关注意事项<a class="headerlink" href="#id3" title="Link to this heading"></a></h2>
 <p>枚举线程优先级需要比所有用到 submit 地方的 USB APP 优先级低。</p>
+</section>
+<section id="urb">
+<h2>主机 urb 的生命周期<a class="headerlink" href="#urb" title="Link to this heading"></a></h2>
+<p>v1.7.0 之前生命周期是从设备 connect 到 disconnect 结束，中途不可以随意清除 urb。v1.7.0 之后是从 submit 到 complete 或者 kill 结束，中途不可以随意清除 urb。（因为中间有个 data toggle 需要全局保存，从 urb 移动到了 usbh_endpoint）</p>
+<p>也就是说，v1.7.0 之前，即使 kill 了 urb 也不能释放 urb。v1.7.0 之后则没有这个限制，该功能是为了后续 linux 适配修改。</p>
 </section>
 <section id="class">
 <h2>主机 class 变量生命周期的处理<a class="headerlink" href="#class" title="Link to this heading"></a></h2>
@@ -376,6 +393,52 @@ DWC2 scatter/gather dma 模式下全部由硬件处理，但是不支持 split �
 <li><p>禁止在 class 驱动中调用非控制传输的请求，class 驱动只做枚举相关功能</p></li>
 <li><p>禁止在 class 驱动中使用除了控制传输的阻塞功能，否则影响插拔时效</p></li>
 </ul>
+</section>
+<section id="v1-6-1-v1-7-0">
+<span id="host-competition"></span><h2>主机侧竞争问题归纳：v1.6.1 → v1.7.0<a class="headerlink" href="#v1-6-1-v1-7-0" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 38.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>竞争点</p></th>
+<th class="head"><p>v1.6.1 的表现</p></th>
+<th class="head"><p>v1.7.0 的处理</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>EP0 请求包被并发改写</p></td>
+<td><p>各 class 都写同一份端口共享的 setup 缓冲，后写覆盖前写</p></td>
+<td><p>调用方各自持有请求包，入口在持锁状态下拷贝</p></td>
+</tr>
+<tr class="row-odd"><td><p>提交路径的检查与登记脱节</p></td>
+<td><p>连接判断、忙判断、通道分配均在锁外，两个线程可同时通过</p></td>
+<td><p>四步合并进同一临界区，判据补上”通道已绑定”</p></td>
+</tr>
+<tr class="row-even"><td><p>取消入口读到失效通道</p></td>
+<td><p>锁外判空、锁内解引用，可与中断释放并发</p></td>
+<td><p>判空与取值全部移入临界区</p></td>
+</tr>
+<tr class="row-odd"><td><p>取消路径的重复完成</p></td>
+<td><p>无条件改写结果并无条件回调，ISR 已完成也再回调一次</p></td>
+<td><p>只对在途传输改写结果，回调收敛到单一出口</p></td>
+</tr>
+<tr class="row-even"><td><p>超时字段一字段两用</p></td>
+<td><p>时长与”同步/异步”标记共用，线程清零与 ISR 判读竞争</p></td>
+<td><p>时长只读入局部变量，超时状态改为通道私有</p></td>
+</tr>
+<tr class="row-odd"><td><p>EHCI 取消与硬件推进的时序</p></td>
+<td><p>关中断忙等门铃完成，无串行化，遍历链表查找节点</p></td>
+<td><p>加互斥串行化，改异步等待，直接按通道取节点</p></td>
+</tr>
+<tr class="row-even"><td><p>断联时 Kill 打断 submit</p></td>
+<td><p>submit 判断连接成功 准备配置硬件时被 psc 线程中的 kill 抢占，导致使用回收资源</p></td>
+<td><p>psc 线程优先级设置成最低</p></td>
+</tr>
+</tbody>
+</table>
 </section>
 </section>
 

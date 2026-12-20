@@ -6,14 +6,14 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CherryUSB 使用指南 &mdash; CherryUSB 1.6.1 documentation</title>
+  <title>CherryUSB 使用指南 &mdash; CherryUSB 1.7.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=80d5e7a1" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
 
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=d6a008b6"></script>
+      <script src="_static/documentation_options.js?v=030dc6f6"></script>
       <script src="_static/doctools.js?v=9a2dae69"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -66,6 +66,7 @@
 <li class="toctree-l1"><a class="reference internal" href="api/api_host.html">主机协议栈</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/api_port.html">主从驱动</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/api_config.html">USB CONFIG 说明</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/api_libusb.html">libusb 适配层</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Class 指南</span></p>
 <ul>
@@ -101,6 +102,9 @@
 <li class="toctree-l1"><a class="reference internal" href="demo/usb_otg.html">USB OTG</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demo/usbd_vendor.html">Vendor Device 驱动编写</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demo/usbh_vendor.html">Vendor Host 驱动编写</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbh_libusb.html">libusb 主机例程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbip_client.html">USB/IP client</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbip_server.html">USB/IP server</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">USBIP 介绍</span></p>
 <ul>
@@ -181,6 +185,7 @@
 <li><p>等价于使用 uart tx dma/uart rx dma</p></li>
 <li><p>收发长度没有限制，用户不需要关心 USB 分包过程（porting 驱动做分包过程）</p></li>
 </ul>
+<p>除此之外，支持非常丰富的 Class 驱动和第三方组件适配，方便用户快速使用 USB 功能。</p>
 <p><strong>易于发挥 USB 性能</strong></p>
 <p>考虑到 USB 性能问题，尽量达到 USB 硬件理论带宽，因此，设计的数据收发类接口具备以下优点：</p>
 <ul class="simple">
@@ -234,6 +239,7 @@
 <li class="toctree-l1"><a class="reference internal" href="api/api_host.html">主机协议栈</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/api_port.html">主从驱动</a></li>
 <li class="toctree-l1"><a class="reference internal" href="api/api_config.html">USB CONFIG 说明</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/api_libusb.html">libusb 适配层</a></li>
 </ul>
 </div>
 <div class="toctree-wrapper compound">
@@ -273,6 +279,9 @@
 <li class="toctree-l1"><a class="reference internal" href="demo/usb_otg.html">USB OTG</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demo/usbd_vendor.html">Vendor Device 驱动编写</a></li>
 <li class="toctree-l1"><a class="reference internal" href="demo/usbh_vendor.html">Vendor Host 驱动编写</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbh_libusb.html">libusb 主机例程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbip_client.html">USB/IP client</a></li>
+<li class="toctree-l1"><a class="reference internal" href="demo/usbip_server.html">USB/IP server</a></li>
 </ul>
 </div>
 <div class="toctree-wrapper compound">
